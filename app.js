@@ -1,5 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
+const VERSION = 4;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -261,7 +262,7 @@ function carnet() {
  <h2>Les 12 pièges</h2><div class="list">${DATA.map((t) => `<a href="#guichet-${t.id}"><b>${t.nom}</b>${esc(t.piege)}</a>`).join("")}</div>
  <h2>Fiches</h2><details class="rap"><summary>Commandes Cisco</summary>${CISCO.FICHE.map(([n, l]) => `<h3>${n}</h3><pre class="code">${esc(l.join("\n"))}</pre>`).join("")}</details><details class="rap"><summary>Masques de /24 à /30</summary><table class="kv"><tr><th>Préfixe</th><td>Masque</td><td>Pas</td><td>Hôtes</td></tr>${[24, 25, 26, 27, 28, 29, 30].map((p) => `<tr><th>/${p}</th><td>.${CALC.msk(p) & 255}</td><td>${2 ** (32 - p)}</td><td>${2 ** (32 - p) - 2}</td></tr>`).join("")}</table></details>
  <h2>Ma date d’examen</h2><p>Elle sert au compte à rebours et au rythme des révisions. Elle reste sur cet appareil.</p><input type="date" id="dt" aria-label="Date de l’examen" value="${EXAM || ""}">
- <h2>Ma progression</h2><p>Elle reste dans ce navigateur. Pour la passer sur un autre appareil, copie ce code et colle-le là-bas.</p><textarea id="code" aria-label="Code de progression" spellcheck="false"></textarea><div class="row"><button id="cp">Copier</button><button id="im">Charger le code collé</button></div><p id="ms" class="out" aria-live="polite"></p><button id="rz">Tout effacer</button></div>`, "carnet");
+ <h2>Ma progression</h2><p>Elle reste dans ce navigateur. Pour la passer sur un autre appareil, copie ce code et colle-le là-bas.</p><textarea id="code" aria-label="Code de progression" spellcheck="false"></textarea><div class="row"><button id="cp">Copier</button><button id="im">Charger le code collé</button></div><p id="ms" class="out" aria-live="polite"></p><button id="rz">Tout effacer</button><p class="mut esp">Version ${VERSION} du jeu</p></div>`, "carnet");
  if ($("#tr")) $("#tr").onclick = () => serieQ(f.slice(0, 15), "Points faibles", "carnet", "carnet");
  const c = $("#code"), m = $("#ms"), code = () => (c.value = btoa(unescape(encodeURIComponent(JSON.stringify(S))))); code();
  $("#dt").onchange = (e) => { S.perso = { ...(objet(S.perso) ? S.perso : {}), exam: e.target.value }; perso(); sauve(); code(); };

@@ -26,5 +26,5 @@ L'adresse s'affiche après une ou deux minutes. Sur téléphone, « Ajouter à l
 - Aucune donnée personnelle ici : la date d'examen et la progression restent sur l'appareil.
 - Les questions sont originales, écrites à partir du programme public du cours CCNA. Ce projet n'est pas lié à Cisco. Cisco et Packet Tracer sont des marques de Cisco.
 - Le mini-terminal est une simulation simplifiée. Il ne remplace pas Packet Tracer.
-- Après une modification, augmente le numéro de version dans `sw.js`.
+- Après une modification, augmente le numéro de version dans `sw.js` et dans `app.js` (`VERSION`).
 - Polices : Barlow Condensed, Atkinson Hyperlegible et JetBrains Mono (licence SIL OFL).
