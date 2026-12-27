@@ -18,10 +18,10 @@ DATA.forEach((t, i) => { t.c = COUL[i]; t.q.forEach((q) => { q.th = t; q.k = t.i
 const TH = Object.fromEntries(DATA.map((t) => [t.id, t])), TOUT = DATA.flatMap((t) => t.q);
 
 // ---------- sauvegarde (nom propre à ce jeu : les autres jeux partagent la même adresse) ----------
-const NOM = "dernier-tri-reseaux1-v1", neuf = () => ({ v: 1, jeu: "dernier-tri", b: {}, enq: {}, vu: [], j: {}, ex: [], or: {}, rec: 0 });
+const NOM = "dernier-tri-reseaux1-v1", neuf = () => ({ v: 1, jeu: "dernier-tri", b: {}, enq: {}, vu: [], j: {}, ex: [], or: {}, rec: 0, recs: {}, mn: 3 });
 let S = neuf();
 const objet = (x) => x && typeof x === "object" && !Array.isArray(x);
-const bon = (x) => objet(x) && x.v === 1 && x.jeu === "dernier-tri" ? { ...neuf(), ...x, b: objet(x.b) ? x.b : {}, enq: objet(x.enq) ? x.enq : {}, j: objet(x.j) ? x.j : {}, or: objet(x.or) ? x.or : {}, ex: Array.isArray(x.ex) ? x.ex : [], vu: Array.isArray(x.vu) ? x.vu.filter((i) => TH[i]) : [], rec: +x.rec || 0 } : null;
+const bon = (x) => objet(x) && x.v === 1 && x.jeu === "dernier-tri" ? { ...neuf(), ...x, b: objet(x.b) ? x.b : {}, enq: objet(x.enq) ? x.enq : {}, j: objet(x.j) ? x.j : {}, or: objet(x.or) ? x.or : {}, recs: objet(x.recs) ? x.recs : {}, ex: Array.isArray(x.ex) ? x.ex : [], vu: Array.isArray(x.vu) ? x.vu.filter((i) => TH[i]) : [], rec: +x.rec || 0 } : null;
 try { S = bon(JSON.parse(localStorage.getItem(NOM))) || S; } catch (e) { /* pas de mémoire : on joue quand même */ }
 const perso = () => { const p = objet(S.perso) ? S.perso : {}; EXAM = /^\d{4}-\d\d-\d\d$/.test(p.exam) ? p.exam : null; PLAN = objet(p.plan) ? p.plan : {}; };
 perso();
@@ -33,7 +33,8 @@ const ATT = [0, 1, 2, 4, 7, 12];
 function note(q, ok) {
  if (!q.k) return;
  const b = S.b[q.k] || { n: 0, e: 0, d: 0 }, reste = EXAM ? num(EXAM) - 1 - auj() : 99;
- b.n = ok ? Math.min(5, b.n + 1) : 0; if (!ok) b.e++;
+ // Réussir deux fois le même jour ne compte qu'une fois : sinon la question partirait trop loin.
+ b.n = ok ? (b.n && b.j === auj() ? b.n : Math.min(5, b.n + 1)) : 0; if (ok) b.j = auj(); else b.e++;
  b.d = ok ? auj() + (reste > 0 ? Math.min(ATT[b.n], reste) : Math.min(ATT[b.n], 3)) : auj();
  S.b[q.k] = b; compte(); sauve();
 }
@@ -153,15 +154,17 @@ const liste = (l) => `<div class="list">${l.map((q) => `<div>${q.pre ? `<pre cla
 // ---------- séries de questions ----------
 function serieQ(l, titre, retour, on, c, sec) {
  if (!l.length) { aff(`<div class="w"><h1 class="esp">Rien à trier</h1><p>Aucune question ici pour le moment. Reviens demain, ou lance un défi.</p><div class="row"><a class="btn pri" href="#defi">Défi rapide</a><a class="btn" href="#accueil">Centre de tri</a></div></div>`, on, c); return; }
- let i = 0, pts = 0, suite = 0, best = 0; const rate = [], fin = sec ? Date.now() + sec * 1000 : 0;
+ let i = 0, pts = 0, suite = 0, best = 0; const rate = [], tout = [...l], fin = sec ? Date.now() + sec * 1000 : 0;
  aff(`<div class="w"><div class="meta"><span id="ti"></span><span id="ho"></span></div><div class="bar"><i id="ba" style="width:0"></i></div><p id="co" class="combo" aria-live="polite"></p><div id="zq"></div><button class="quit" id="qt">Arrêter ici</button></div>`, on, c);
  const bilan = () => {
-  if (stop) { stop(); stop = null; } const rec = sec && pts > S.rec; if (rec) { S.rec = pts; sauve(); }
-  aff(`<div class="w"><p class="score">${sec ? pts : `${i - rate.length}/${i}`}</p><h2 class="s0">${sec ? (rec ? "Nouveau record !" : "points") : rate.length ? "Quelques plis à reprendre" : "Sans faute !"}</h2>${sec ? `<p>${i - rate.length} bonnes réponses sur ${i}. Meilleure série : ${best}.</p>` : ""}${rate.length ? `<h3>À revoir</h3>${liste(rate)}` : ""}<div class="row">${rate.length ? '<button class="pri" id="enc">Refaire celles-là</button>' : ""}<a class="btn" href="#${retour}" id="ret">Terminer</a></div></div>`, on, c);
+  if (stop) { stop(); stop = null; } const rec = sec && pts > (S.recs[sec / 60] || 0); if (rec) { S.recs[sec / 60] = pts; S.rec = Math.max(S.rec, pts); sauve(); }
+  aff(`<div class="w"><p class="score">${sec ? pts : `${i - rate.length}/${i}`}</p><h2 class="s0">${sec ? (rec ? `Nouveau record en ${sec / 60} minutes !` : "points") : rate.length ? "Quelques plis à reprendre" : "Sans faute !"}</h2>${sec ? `<p>${i - rate.length} bonnes réponses sur ${i}. Meilleure série : ${best}.</p>` : ""}${rate.length ? `<h3>À revoir</h3>${liste(rate)}` : ""}<div class="row">${rate.length ? '<button class="pri" id="enc">Refaire celles-là</button>' : ""}<a class="btn" href="#${retour}" id="ret">Terminer</a></div></div>`, on, c);
   if (rate.length) $("#enc").onclick = () => serieQ(mel(rate.map(cle)), "On reprend", retour, on, c);
   $("#ret").onclick = (e) => { if (location.hash === "#" + retour) { e.preventDefault(); route(); } };
  };
  const suiv = () => {
+  // Défi long : quand tout est passé, on recommence, avec les calculs d'abord s'il y en a assez (valeurs neuves).
+  if (sec && i >= l.length && Date.now() <= fin) { const ca = tout.filter((q) => q.t === "calc"); l.push(...mel(ca.length > 3 ? ca : tout)); }
   if (i >= l.length || (sec && Date.now() > fin)) return bilan(); const q = l[i]; $("#ti").textContent = titre + (q.th ? " · " + q.th.nom : ""); if (!sec) { $("#ho").textContent = `${i + 1} sur ${l.length}`; $("#ba").style.width = 100 * i / l.length + "%"; }
   $("#co").textContent = sec && suite > 1 ? `Série de ${suite} : +${10 + Math.min(suite, 5) * 2} points` : "";
   poser($("#zq"), q, (ok, x) => { i++; if (ok) { pts += 10 + Math.min(suite, 5) * 2; suite++; best = Math.max(best, suite); } else { suite = 0; rate.push(x); } scrollTo(0, 0); suiv(); });
@@ -171,12 +174,14 @@ function serieQ(l, titre, retour, on, c, sec) {
  suiv();
 }
 const vus = () => TOUT.filter((q) => S.vu.includes(q.th.id));
+const DUREES = [2, 3, 5, 10, 15, 20, 0]; // 0 : sans chrono
 function defi() {
- const ch = new Set(S.vu.length ? S.vu : ["modeles"]); let mn = 3;
- aff(`${tete("Défi rapide", "Trie le plus de courrier possible avant le départ du camion. Chaque bonne réponse d’affilée rapporte plus.")}<div class="w"><h2>Combien de temps ?</h2><div class="chips" id="mn">${[2, 3, 5].map((n) => `<button data-n="${n}" aria-pressed="${n === 3}">${n} minutes</button>`).join("")}</div><h2>Quels chapitres ?</h2><div class="chips" id="ch">${DATA.map((t) => `<button data-t="${t.id}" aria-pressed="${ch.has(t.id)}">${t.court || t.nom}</button>`).join("")}</div><button class="pri full" id="go">C’est parti</button><p class="mut">Les questions ratées reviennent plus souvent. La question en cours peut toujours être terminée. Record : ${S.rec} points.</p></div>`, "defi");
- $("#mn").onclick = (e) => { const b = e.target.closest("button"); if (b) { mn = +b.dataset.n; $$("#mn button").forEach((x) => x.setAttribute("aria-pressed", x === b)); } };
+ const ch = new Set(S.vu.length ? S.vu : ["modeles"]); let mn = DUREES.includes(S.mn) ? S.mn : 3;
+ aff(`${tete("Défi rapide", "Trie le plus de courrier possible avant le départ du camion. Chaque bonne réponse d’affilée rapporte plus.")}<div class="w"><h2>Combien de temps ?</h2><div class="chips" id="mn">${DUREES.map((n) => `<button data-n="${n}" aria-pressed="${n === mn}">${n ? `${n} minutes` : "Sans chrono"}</button>`).join("")}</div><p class="mut" id="mt" aria-live="polite"></p><h2>Quels chapitres ?</h2><div class="chips" id="ch">${DATA.map((t) => `<button data-t="${t.id}" aria-pressed="${ch.has(t.id)}">${t.court || t.nom}</button>`).join("")}</div><button class="pri full" id="go">C’est parti</button><p class="mut">Les questions ratées reviennent plus souvent. La question en cours peut toujours être terminée.</p></div>`, "defi");
+ const dit = () => ($("#mt").textContent = mn ? `Record en ${mn} minutes : ${S.recs[mn] || 0} points.${mn >= 10 ? " Pose tes calculs sur papier, tu as le temps." : ""}` : "Jusqu’à 20 questions, à ton rythme. Idéal pour poser les calculs sur papier."); dit();
+ $("#mn").onclick = (e) => { const b = e.target.closest("button"); if (b) { mn = S.mn = +b.dataset.n; sauve(); dit(); $$("#mn button").forEach((x) => x.setAttribute("aria-pressed", x === b)); } };
  $("#ch").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; ch.has(b.dataset.t) ? ch.delete(b.dataset.t) : ch.add(b.dataset.t); b.setAttribute("aria-pressed", ch.has(b.dataset.t)); $("#go").disabled = !ch.size; };
- $("#go").onclick = () => serieQ(choisir(TOUT.filter((q) => ch.has(q.th.id) && q.t !== "expl"), 80), "Défi", "defi", "defi", null, mn * 60);
+ $("#go").onclick = () => serieQ(choisir(TOUT.filter((q) => ch.has(q.th.id) && q.t !== "expl"), mn ? 80 : 20), "Défi", "defi", "defi", null, mn * 60);
 }
 function enquete(t) {
  const E = t.enq; let i = 0, un = 0; voir(t);
