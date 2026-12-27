@@ -1,4 +1,5 @@
 // Contenu du jeu, chapitres 1 à 6. qcm : la bonne réponse est toujours la première (l'écran mélange).
+// carte : « plus » (facultatif) est le point de théorie affiché quand on touche « À revoir ».
 // Formats : qcm, ordre, relie, tri, carte, expl, saisie (réponse tapée), cmd (commande Cisco), erreur (ligne fautive), calc (valeurs aléatoires, voir calculs.js).
 const DATA = [
 {id:"modeles",ch:"1",nom:"Réseaux et modèles",court:"Modèles",idee:"On découpe un problème énorme en couches, et chaque couche ne fait qu’un seul travail.",

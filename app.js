@@ -1,6 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
-const VERSION = 4;
+const VERSION = 5;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -101,6 +101,7 @@ const PH = { ip: "192.168.1.0", num: "nombre", bin: "8 bits", hex: "2 chiffres",
 const bonneRep = (q) => q.t === "qcm" ? q.o[0] : q.t === "carte" ? q.r : q.t === "expl" ? q.m : q.t === "ordre" ? q.o.join(" → ") : q.t === "relie" ? q.p.map((x) => x.join(" : ")).join(" · ") : q.t === "tri" ? q.i.map((x) => x[0] + " : " + q.c[x[1]]).join(" · ") : q.t === "erreur" ? q.l[q.n].trim() + (q.c ? " → " + q.c[0] : "") : q.r[0];
 const avant = (q) => (q.pre ? `<pre class="code">${esc(q.pre)}</pre>` : "") + `<p class="q">${esc(q.q)}</p>`;
 const pasapas = (q, z, vu) => { if (!q.pas) return; const d = document.createElement("div"); d.className = "pas"; let n = 0; const m = () => { d.innerHTML = (n ? `<ol>${q.pas.slice(0, n).map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : "") + (n < q.pas.length ? `<button type="button">${n ? "Étape suivante" : "Aide-moi pas à pas"}</button>` : ""); const b = $("button", d); if (b) b.onclick = () => { n++; vu(); m(); }; }; m(); z.append(d); };
+const theorie = (q) => `<div class="exp theo"><b>Pour mieux comprendre</b>${q.plus.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
 function poser(z, q0, fini) {
  const q = tirer(q0); let aide = false;
  const exp = (ok, t, sansNote) => {
@@ -137,7 +138,7 @@ function poser(z, q0, fini) {
   r.onclick = (e) => { const b = e.target.closest("[data-k]"); if (!b || i >= l.length) return; rep.push(+b.dataset.k); f.push(+b.dataset.k === l[i][1]); i++; if (i < l.length) return d(); r.innerHTML = `<div class="opts">${l.map((x, k) => `<div class="slot f ${f[k] ? "good" : "bad"}"><span>${esc(x[0])} : <strong>${esc(q.c[x[1]])}</strong>${f[k] ? "" : `<small>Ta réponse : ${esc(q.c[rep[k]])}</small>`}</span></div>`).join("")}</div>`; exp(f.every(Boolean), q.e); }; d();
  } else if (q.t === "carte") {
   r.innerHTML = `<button class="flip">Dis la réponse à voix haute, puis touche la carte</button>`;
-  $(".flip", r).onclick = () => { r.innerHTML = `<div class="flip r">${esc(q.r)}</div><div class="row"><button data-n>À revoir</button><button class="pri" data-o>Je savais</button></div>`; $("[data-n]", r).onclick = () => { note(q, false); fini(false, q); }; $("[data-o]", r).onclick = () => { note(q, true); fini(true, q); }; };
+  $(".flip", r).onclick = () => { r.innerHTML = `<div class="flip r">${esc(q.r)}</div><div class="row"><button data-n>À revoir</button><button class="pri" data-o>Je savais</button></div>`; $("[data-n]", r).onclick = () => { note(q, false); if (!q.plus) return fini(false, q); $(".row", r).remove(); const d = document.createElement("div"); d.innerHTML = `${theorie(q)}<button class="pri full" data-s>Continuer</button>`; r.append(d); const b = $("[data-s]", d); b.onclick = () => fini(false, q); b.focus({ preventScroll: true }); d.scrollIntoView({ block: "start" }); }; $("[data-o]", r).onclick = () => { note(q, true); fini(true, q); }; };
  } else if (q.t === "term") {
   r.innerHTML = '<div class="ec lab"></div><button class="pri full" data-f>J’ai fini</button>'; const T = CISCO.ecran($(".ec", r), q.ty, q.buts, q.prep);
   $("[data-f]", r).onclick = () => { const s = T.score(); $("[data-f]", r).remove(); $$("input,.touches button", r).forEach((x) => (x.disabled = true)); q.part = s / q.buts.length; exp(s === q.buts.length, s === q.buts.length ? "Tous les objectifs sont remplis." : "Il manquait : " + q.buts.filter((b) => !b[1](T.A.c)).map((b) => `${b[0]} (${b[2]})`).join(" ; ") + "."); };
@@ -150,7 +151,7 @@ function corriger(r, q, txt, fini) {
  r.innerHTML = `<div class="exp"><b>Ta réponse</b><p>${txt.trim() ? esc(txt) : "Rien d’écrit. Si tu l’as dite à voix haute, compare quand même."}</p></div><div class="exp o"><b>Une bonne réponse</b><p>${esc(q.m)}</p></div><h3 class="esp">Coche ce que tu avais dit</h3>${q.idees.map((k, i) => `<label class="k"><input type="checkbox" id="k${i}">${esc(k)}</label>`).join("")}<div class="row"><button class="pri" data-f>Valider</button></div>`;
  $("[data-f]", r).onclick = () => fini($$("input:checked", r).length / q.idees.length);
 }
-const liste = (l) => `<div class="list">${l.map((q) => `<div>${q.pre ? `<pre class="code">${esc(q.pre)}</pre>` : ""}<b>${esc(q.q)}</b>${esc(bonneRep(q))}${q.e ? `<p class="mut">${esc(q.e)}</p>` : ""}</div>`).join("")}</div>`;
+const liste = (l) => `<div class="list">${l.map((q) => `<div>${q.pre ? `<pre class="code">${esc(q.pre)}</pre>` : ""}<b>${esc(q.q)}</b>${esc(bonneRep(q))}${q.e ? `<p class="mut">${esc(q.e)}</p>` : ""}${q.plus ? `<details><summary>Pour mieux comprendre</summary>${q.plus.map((x) => `<p>${esc(x)}</p>`).join("")}</details>` : ""}</div>`).join("")}</div>`;
 
 // ---------- séries de questions ----------
 function serieQ(l, titre, retour, on, c, sec) {
