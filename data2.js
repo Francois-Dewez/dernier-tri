@@ -1,6 +1,6 @@
 // Contenu du jeu, chapitres 7 à 12. Mêmes règles que data1.js.
 DATA.push(
-{id:"ipv4",ch:"7",nom:"Adresses IPv4",court:"IPv4",lab:"decoupeur",idee:"Le masque coupe l’adresse en deux : la rue d’abord, le numéro de maison ensuite.",
+{id:"ipv4",ch:"7",colis:["Masque","/24"],nom:"Adresses IPv4",court:"IPv4",lab:"decoupeur",idee:"Le masque coupe l’adresse en deux : la rue d’abord, le numéro de maison ensuite.",
 image:["La rue et le numéro","Dans « rue des Lilas 12 », tous les voisins partagent la rue. Le masque dit où s’arrête la rue. Le numéro 0 désigne la rue entière, et le dernier numéro parle à toute la rue."],
 points:["32 bits, écrits en 4 octets. Le masque a des 1 pour le réseau, puis des 0 pour l’hôte.","Adresse réseau : bits d’hôte tous à 0. Diffusion : bits d’hôte tous à 1. Ni l’une ni l’autre ne va à un PC.","Hôtes utilisables : 2^h − 2, où h est le nombre de bits d’hôte.","Méthode rapide : pas = 256 − octet du masque. Les réseaux tombent sur les multiples du pas.","Privées : 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Il faut du NAT pour aller sur Internet.","Spéciales : 127.0.0.0/8 (soi-même), 169.254.0.0/16 (pas de DHCP trouvé).","Multidiffusion : 224.0.0.0 à 239.255.255.255."],
 piege:"172.16.0.0/12 va de 172.16 à 172.31. L’adresse 172.32.0.1 est donc publique.",
@@ -35,7 +35,7 @@ enq:{titre:"La rue fantôme",role:"Agente des adresses",intro:"Un nouveau PC a r
 {s:"La passerelle utilise déjà .65.",q:"Quelle adresse donnes-tu au PC ?",o:[["192.168.20.70",1,"Entre .66 et .94, tout est libre."],["192.168.20.97",0,"C’est le réseau d’à côté : il ne verrait pas sa passerelle."],["192.168.20.64",0,"C’est l’adresse du réseau lui-même."]]}],
 fin:"Le pas donne les rues. La première adresse nomme la rue, la dernière parle à tous."}},
 
-{id:"sousres",ch:"8",nom:"Sous-réseaux et VLSM",court:"Sous-réseaux",lab:"vlsm",idee:"On emprunte des bits aux hôtes pour couper un réseau en morceaux adaptés aux besoins.",
+{id:"sousres",ch:"8",colis:["VLSM","2ʰ − 2"],nom:"Sous-réseaux et VLSM",court:"Sous-réseaux",lab:"vlsm",idee:"On emprunte des bits aux hôtes pour couper un réseau en morceaux adaptés aux besoins.",
 image:["Le gâteau d’anniversaire","Couper tout le monde pareil gaspille. On sert d’abord la plus grosse part, puis on recoupe le reste pour les petits appétits. C’est VLSM."],
 points:["Pourquoi découper : moins de diffusions, plus de sécurité, une gestion plus claire.","Emprunter n bits crée 2^n sous-réseaux. Il reste 2^h − 2 hôtes dans chacun.","Combien d’hôtes ? Chercher le plus petit h où 2^h − 2 suffit. Le préfixe est 32 − h.","Tailles utiles : /30 = 2 hôtes, /29 = 6, /28 = 14, /27 = 30, /26 = 62, /25 = 126, /24 = 254.","VLSM : trier les besoins du plus grand au plus petit, puis placer les blocs l’un après l’autre.","Lien entre deux routeurs : /30, car 2 adresses suffisent.","Compter la passerelle : 30 PC et un routeur demandent 31 adresses, donc un /26."],
 piege:"En VLSM, commencer par le plus petit besoin. Les blocs ne tombent plus sur un multiple de leur taille, et on gaspille ou on se chevauche.",
@@ -68,7 +68,7 @@ enq:{titre:"Le plan de la dernière heure",role:"Architecte du centre",intro:"Le
 {s:"Il reste le quai (12) et le lien (2).",q:"Que choisis-tu ?",o:[["192.168.50.192/28, puis 192.168.50.208/30",1,"14 hôtes pour le quai, 2 pour le lien, et de la place après."],["192.168.50.192/29, puis 192.168.50.200/30",0,"Un /29 n’offre que 6 hôtes au quai."],["192.168.50.192/28, puis 192.168.50.200/30",0,".200 est encore dans le bloc du quai, qui va jusqu’à .207."]]}],
 fin:"Grand, moyen, petit : tout le monde est logé, et il reste des adresses pour demain."}},
 
-{id:"ipv6",ch:"9",nom:"IPv6",court:"IPv6",idee:"128 bits au lieu de 32 : assez d’adresses pour tout le monde, donc plus besoin de NAT.",
+{id:"ipv6",ch:"9",colis:["fe80::","SLAAC"],nom:"IPv6",court:"IPv6",idee:"128 bits au lieu de 32 : assez d’adresses pour tout le monde, donc plus besoin de NAT.",
 image:["Deux noms pour une personne","Dans ta famille, on t’appelle par ton prénom : ça suffit à la maison. À l’étranger, il faut ton nom complet. En IPv6, une interface a une adresse locale (fe80) et une adresse globale."],
 points:["128 bits, écrits en 8 groupes de 4 chiffres hexadécimaux.","Abréger : enlever les zéros de tête, et remplacer UNE seule suite de groupes nuls par ::","GUA : 2000::/3, unique au monde et routable. LLA : fe80::/10, obligatoire, reste sur la liaison.","Découpage habituel : préfixe de routage /48, 16 bits de sous-réseau, puis 64 bits d’interface.","Pas de diffusion en IPv6 : on utilise la multidiffusion (ff02::1 = tous les nœuds, ff02::2 = tous les routeurs).","Configuration : SLAAC, SLAAC + DHCPv6 sans état, ou DHCPv6 avec état. L’annonce du routeur (RA) indique laquelle.","ipv6 unicast-routing : sans cette commande, le routeur ne route pas IPv6 et n’envoie pas d’annonces."],
 piege:"On ne peut utiliser :: qu’une seule fois dans une adresse. Sinon, impossible de savoir combien de zéros vont où.",
@@ -98,7 +98,7 @@ enq:{titre:"Le quartier infini",role:"Responsable du nouveau quartier",intro:"Le
 {s:"Un collègue veut ajouter du NAT, « comme avant ».",q:"Que réponds-tu ?",o:[["Inutile : il y a assez d’adresses globales",1,"On garde un pare-feu pour la sécurité, mais pas de NAT pour économiser."],["Obligatoire, sinon rien ne sort",0,"Les adresses globales sont routables directement."],["Oui, pour traduire fe80 vers Internet",0,"fe80 ne passe aucun routeur. C’est l’adresse globale qui sort."]]}],
 fin:"Un /48, 65 536 rues, et des milliards de maisons dans chacune."}},
 
-{id:"transport",ch:"10",nom:"TCP et UDP",court:"TCP, UDP",lab:"tcp",idee:"TCP vérifie que tout arrive, dans l’ordre. UDP envoie et n’attend rien.",
+{id:"transport",ch:"10",colis:["SYN","ACK"],nom:"TCP et UDP",court:"TCP, UDP",lab:"tcp",idee:"TCP vérifie que tout arrive, dans l’ordre. UDP envoie et n’attend rien.",
 image:["Recommandé ou prospectus","TCP est un recommandé : on signe, on compte, on renvoie si ça manque. UDP est un prospectus : vite distribué, et tant pis si un se perd."],
 points:["TCP : connexion, numéros de séquence, accusés de réception, retransmission, contrôle de flux. En-tête de 20 octets minimum.","UDP : sans connexion, sans garantie, sans ordre. En-tête de 8 octets.","Ouverture en 3 étapes : SYN, SYN-ACK, ACK. Fermeture : FIN et ACK dans chaque sens.","L’accusé de réception donne le numéro du PROCHAIN octet attendu.","Fenêtre : nombre d’octets qu’on peut envoyer sans attendre d’accusé. Le récepteur l’ajuste.","Socket = IP + port. Une paire de sockets identifie une conversation.","Ports connus 0 à 1023, enregistrés 1024 à 49151, dynamiques ou privés 49152 à 65535."],
 piege:"ACK 501 ne veut pas dire « j’ai reçu l’octet 501 », mais « j’ai tout jusqu’à 500, envoie le 501 ».",
@@ -126,7 +126,7 @@ enq:{titre:"Le recommandé perdu",role:"Agent des recommandés",intro:"Un fichie
 {s:"Le client annonce une fenêtre de 0.",q:"Que comprends-tu ?",o:[["Son tampon est plein : je m’arrête et j’attends",1,"C’est le contrôle de flux."],["Il a tout reçu : je peux fermer la connexion",0,"La fermeture se fait avec FIN."],["Il préfère UDP",0,"On ne change pas de protocole en route."]]}],
 fin:"Compter, confirmer, renvoyer, ralentir : c’est tout le métier de TCP."}},
 
-{id:"app",ch:"11",nom:"DNS, DHCP, web, mail",court:"Applications",idee:"Chaque service a son protocole et son port : comme un guichet avec son numéro.",
+{id:"app",ch:"11",colis:["DNS","DHCP"],nom:"DNS, DHCP, web, mail",court:"Applications",idee:"Chaque service a son protocole et son port : comme un guichet avec son numéro.",
 image:["L’annuaire et l’hôtel","DNS est l’annuaire : tu donnes un nom, tu reçois un numéro. DHCP est la réception de l’hôtel : tu arrives, on te prête une chambre pour un temps limité."],
 points:["DNS : nom vers adresse. A = IPv4, AAAA = IPv6, MX = serveur de mail, NS = serveur de noms. Port 53.","DHCP : Discover, Offer, Request, Acknowledge (DORA). Le serveur écoute sur UDP 67, le client sur UDP 68.","Web : HTTP 80, HTTPS 443. GET demande, POST envoie, PUT dépose.","Mail : SMTP envoie (25). POP3 télécharge (110). IMAP synchronise et garde sur le serveur (143).","Fichiers : FTP 20 et 21 (TCP), TFTP 69 (UDP), SMB 445 (partage Windows).","À distance : SSH 22 (chiffré), Telnet 23 (en clair).","Client-serveur : un serveur dédié répond. Pair à pair : chaque machine peut faire les deux."],
 piege:"SMTP sert à envoyer. POP et IMAP servent à lire. Et IMAP garde les messages sur le serveur, contrairement au POP classique.",
@@ -156,7 +156,7 @@ enq:{titre:"L’annuaire en feu",role:"Technicien de garde",intro:"22 h. Tous le
 {s:"Le DNS indiqué est 192.168.1.35. Ce serveur a été retiré hier.",q:"Comment corriger tous les PC d’un coup ?",o:[["Changer le DNS distribué par DHCP",1,"Chaque PC recevra la bonne valeur au renouvellement du bail."],["Changer la MAC des PC",0,"Aucun rapport avec la résolution de noms."],["Passer sur chaque PC en IP fixe",0,"Long, et source d’erreurs. DHCP existe pour éviter ça."]]}],
 fin:"« Internet est mort » veut souvent dire « l’annuaire est mort ». Teste l’IP, puis le nom."}},
 
-{id:"secu",ch:"12",nom:"Sécurité et dépannage",court:"Sécurité",lab:"terminal",idee:"On ferme les portes inutiles, on surveille les autres, et on dépanne avec méthode.",
+{id:"secu",ch:"12",colis:["SSH","AAA"],nom:"Sécurité et dépannage",court:"Sécurité",lab:"terminal",idee:"On ferme les portes inutiles, on surveille les autres, et on dépanne avec méthode.",
 image:["La ronde de nuit","Le veilleur ne court pas au hasard. Il ferme les portes, vérifie les badges, note chaque passage, et inspecte étage par étage."],
 points:["Menaces : vol d’informations, perte de données, usurpation d’identité, interruption de service.","Virus : s’accroche à un fichier. Ver : se propage seul. Cheval de Troie : se fait passer pour un logiciel utile.","Attaques : reconnaissance (observer), accès (entrer), déni de service (bloquer).","AAA : authentification (qui es-tu ?), autorisation (que peux-tu faire ?), traçabilité (qu’as-tu fait ?).","SSH sur Cisco : hostname, ip domain-name, crypto key generate rsa, username, puis transport input ssh et login local.","Dépanner : identifier, faire une hypothèse, tester, planifier et corriger, vérifier, documenter.","Méthodes : de bas en haut (câble d’abord), de haut en bas (application d’abord), diviser pour régner."],
 piege:"Changer trois réglages à la fois. Si ça remarche, tu ne sais pas pourquoi. Un seul changement, puis un test.",

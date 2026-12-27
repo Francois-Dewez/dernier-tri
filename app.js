@@ -1,6 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
-const VERSION = 6;
+const VERSION = 7;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -70,11 +70,13 @@ function conseil() {
  const parJour = j ? Math.max(1, Math.ceil(reste.length / Math.max(1, j - 4))) : 0;
  return [t.nom, `${S.vu.includes(t.id) ? "Continue ce chapitre." : "Nouveau chapitre : lis l’essentiel, puis l’enquête."}${parJour ? ` Rythme : ${parJour} chapitre${parJour > 1 ? "s" : ""} par jour pour finir 4 jours avant.` : ""}`, [lienT(t), ...rev]];
 }
+// Le colis derrière le rideau, avec deux notions du chapitre sur l'étiquette.
+const colis = (t) => `<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 8h28v18H6z" fill="#b77a3b"/><path d="M6 8 11 3h18l5 5z" fill="#d79a57"/><path d="M17 3h6v5h-6z" fill="#e8c48f"/><rect x="7.200" y="9" width="25.600" height="16" rx="1" fill="#fff"/><text x="20" y="16">${esc(t.colis[0])}</text><text x="20" y="23.500">${esc(t.colis[1])}</text></svg>`;
 function accueil() {
  const j = EXAM ? num(EXAM) - auj() : null, fi = faibles().length, ouv = DATA.filter((t) => crans(t) === 3).length, [ti, tx, li] = conseil();
  aff(`<div class="hall"><div class="w"><div class="mur"><div><h1>Dernier Tri</h1><p>${j === null ? (ouv ? "" : "Le centre est dans le noir. Rallume les guichets.") : j > 1 ? `Examen dans ${j} jours.` : j === 1 ? "Examen demain." : j === 0 ? "L’examen, c’est aujourd’hui." : "Écrit passé, place à l’oral."} ${ouv ? `${pl(ouv, "guichet")} sur 12 ${ouv > 1 ? "allumés" : "allumé"}.` : ""}</p></div>${heure()}</div>
  <section class="etiq"><div><small>Aujourd’hui</small><h2>${esc(ti)}</h2><p>${esc(tx)}</p></div><div class="row">${li.map(([h, n], i) => `<a class="btn ${i ? "sec" : "pri"}" href="#${esc(h)}">${esc(n)}</a>`).join("")}</div>${j === null ? '<a class="lien" href="#carnet">Indique ta date d’examen</a>' : ""}</section>
- <div class="guichets">${DATA.map((t) => { const n = crans(t); return `<button class="gui n${n}" style="--d:${t.c}" data-go="guichet-${t.id}" aria-label="Guichet ${t.ch}, ${esc(t.nom)} : niveau ${n} sur 3"><span class="num">${t.ch}</span><span class="vit"><i class="rid"></i>${n === 3 ? '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 8h28v18H6z" fill="#b77a3b"/><path d="M17 8h6v18h-6z" fill="#e8c48f"/><path d="M6 8 11 3h18l5 5z" fill="#d79a57"/></svg>' : ""}</span><span class="nom">${t.court || t.nom}</span></button>`; }).join("")}</div></div>
+ <div class="guichets">${DATA.map((t) => { const n = crans(t); return `<button class="gui n${n}" style="--d:${t.c}" data-go="guichet-${t.id}" aria-label="Guichet ${t.ch}, ${esc(t.nom)} : niveau ${n} sur 3"><span class="num">${t.ch}</span><span class="vit"><i class="rid"></i>${n ? colis(t) : ""}</span><span class="nom">${t.court || t.nom}</span></button>`; }).join("")}</div></div>
  <div class="tapis" aria-hidden="true">${PIGEON}<i style="--x:46%;--l:38px"></i><i style="--x:62%;--l:54px"></i><i style="--x:84%;--l:30px"></i></div></div>
  <div class="w"><div class="stats"><div><b>${serie()}</b>jour${serie() > 1 ? "s" : ""} d’affilée</div><div><b>${S.j[jour()] || 0}</b>réponses aujourd’hui</div><div><b>${S.rec}</b>record en défi</div></div>
  <div class="acts"><a class="btn" href="#oral">Défense orale</a>${fi ? `<a class="btn" href="#carnet">${pl(fi, "point faible").replace("point faibles", "points faibles")}</a>` : `<a class="btn" href="#labo">Les labos</a>`}</div>

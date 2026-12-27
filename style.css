@@ -27,7 +27,7 @@ nav a[aria-current=page]{color:var(--ink);box-shadow:inset 0 4px 0 var(--act)}na
 .gui:focus-visible{outline:3px solid var(--lampe);outline-offset:2px}.gui .num{font:700 24px/1 var(--titre);color:#fff;padding:2px 0 6px}
 .vit{position:relative;overflow:hidden;background:var(--nuit);border-radius:3px;display:grid;place-items:end center}
 .rid{position:absolute;inset:0;background:repeating-linear-gradient(#b9cbd0 0 7px,#93abb2 7px 9px);transition:transform .5s;border-bottom:5px solid #5f7f88}
-.n1 .rid{transform:translateY(-30%)}.n2 .rid{transform:translateY(-62%)}.n3 .rid{transform:translateY(-92%)}.n1 .vit,.n2 .vit{background:#5b4a26}.n3 .vit{background:var(--lampe)}.vit svg{width:62%}
+.n1 .rid{transform:translateY(-30%)}.n2 .rid{transform:translateY(-62%)}.n3 .rid{transform:translateY(-92%)}.n1 .vit,.n2 .vit{background:#5b4a26}.n3 .vit{background:var(--lampe)}.vit svg{width:62%}.vit text{font:700 7.6px var(--titre);text-anchor:middle;fill:var(--encre)}
 .gui .nom{background:#fff;color:var(--encre);margin:0 -6px;padding:7px 3px;font-size:14px;line-height:1.15;font-weight:700;min-height:46px;display:grid;place-items:center;overflow-wrap:anywhere}.n3 .nom{background:var(--lampe)}
 .tapis{height:86px;margin-top:22px;position:relative;background:linear-gradient(transparent 62px,#0a2a31 62px 68px,#26343a 68px)}.tapis .pigeon{position:absolute;left:max(16px,calc(50% - 364px));bottom:23px;width:78px;height:72px}
 .tapis i{position:absolute;left:var(--x);bottom:24px;width:var(--l);height:calc(var(--l)*.72);background:linear-gradient(90deg,transparent 42%,#e8c48f 42% 58%,transparent 58%),#b77a3b;border-radius:2px}
