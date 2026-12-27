@@ -1,6 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
-const VERSION = 5;
+const VERSION = 6;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -156,18 +156,17 @@ const liste = (l) => `<div class="list">${l.map((q) => `<div>${q.pre ? `<pre cla
 // ---------- séries de questions ----------
 function serieQ(l, titre, retour, on, c, sec) {
  if (!l.length) { aff(`<div class="w"><h1 class="esp">Rien à trier</h1><p>Aucune question ici pour le moment. Reviens demain, ou lance un défi.</p><div class="row"><a class="btn pri" href="#defi">Défi rapide</a><a class="btn" href="#accueil">Centre de tri</a></div></div>`, on, c); return; }
- let i = 0, pts = 0, suite = 0, best = 0; const rate = [], tout = [...l], fin = sec ? Date.now() + sec * 1000 : 0;
+ let i = 0, pts = 0, suite = 0, best = 0; const rate = [], fin = sec ? Date.now() + sec * 1000 : 0;
  aff(`<div class="w"><div class="meta"><span id="ti"></span><span id="ho"></span></div><div class="bar"><i id="ba" style="width:0"></i></div><p id="co" class="combo" aria-live="polite"></p><div id="zq"></div><button class="quit" id="qt">Arrêter ici</button></div>`, on, c);
  const bilan = () => {
+  const reste = sec && i >= l.length ? Math.floor((fin - Date.now()) / 1000) : 0;
   if (stop) { stop(); stop = null; } const rec = sec && pts > (S.recs[sec / 60] || 0); if (rec) { S.recs[sec / 60] = pts; S.rec = Math.max(S.rec, pts); sauve(); }
-  aff(`<div class="w"><p class="score">${sec ? pts : `${i - rate.length}/${i}`}</p><h2 class="s0">${sec ? (rec ? `Nouveau record en ${sec / 60} minutes !` : "points") : rate.length ? "Quelques plis à reprendre" : "Sans faute !"}</h2>${sec ? `<p>${i - rate.length} bonnes réponses sur ${i}. Meilleure série : ${best}.</p>` : ""}${rate.length ? `<h3>À revoir</h3>${liste(rate)}` : ""}<div class="row">${rate.length ? '<button class="pri" id="enc">Refaire celles-là</button>' : ""}<a class="btn" href="#${retour}" id="ret">Terminer</a></div></div>`, on, c);
+  aff(`<div class="w"><p class="score">${sec ? pts : `${i - rate.length}/${i}`}</p><h2 class="s0">${sec ? (rec ? `Nouveau record en ${sec / 60} minutes !` : "points") : rate.length ? "Quelques plis à reprendre" : "Sans faute !"}</h2>${sec ? `<p>${i - rate.length} bonnes réponses sur ${i}. Meilleure série : ${best}.${reste > 0 ? ` Tout est trié, il te restait ${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, "0")}.` : ""}</p>` : ""}${rate.length ? `<h3>À revoir</h3>${liste(rate)}` : ""}<div class="row">${rate.length ? '<button class="pri" id="enc">Refaire celles-là</button>' : ""}<a class="btn" href="#${retour}" id="ret">Terminer</a></div></div>`, on, c);
   if (rate.length) $("#enc").onclick = () => serieQ(mel(rate.map(cle)), "On reprend", retour, on, c);
   $("#ret").onclick = (e) => { if (location.hash === "#" + retour) { e.preventDefault(); route(); } };
  };
  const suiv = () => {
-  // Défi long : quand tout est passé, on recommence, avec les calculs d'abord s'il y en a assez (valeurs neuves).
-  if (sec && i >= l.length && Date.now() <= fin) { const ca = tout.filter((q) => q.t === "calc"); l.push(...mel(ca.length > 3 ? ca : tout)); }
-  if (i >= l.length || (sec && Date.now() > fin)) return bilan(); const q = l[i]; $("#ti").textContent = titre + (q.th ? " · " + q.th.nom : ""); if (!sec) { $("#ho").textContent = `${i + 1} sur ${l.length}`; $("#ba").style.width = 100 * i / l.length + "%"; }
+  if (i >= l.length || (sec && Date.now() > fin)) return bilan(); const q = l[i]; $("#ti").textContent = (sec ? `${i + 1} sur ${l.length}` : titre) + (q.th ? " · " + (sec ? q.th.court || q.th.nom : q.th.nom) : ""); if (!sec) { $("#ho").textContent = `${i + 1} sur ${l.length}`; $("#ba").style.width = 100 * i / l.length + "%"; }
   $("#co").textContent = sec && suite > 1 ? `Série de ${suite} : +${10 + Math.min(suite, 5) * 2} points` : "";
   poser($("#zq"), q, (ok, x) => { i++; if (ok) { pts += 10 + Math.min(suite, 5) * 2; suite++; best = Math.max(best, suite); } else { suite = 0; rate.push(x); } scrollTo(0, 0); suiv(); });
  };
@@ -177,13 +176,20 @@ function serieQ(l, titre, retour, on, c, sec) {
 }
 const vus = () => TOUT.filter((q) => S.vu.includes(q.th.id));
 const DUREES = [2, 3, 5, 10, 15, 20, 0]; // 0 : sans chrono
+// Questions d'un défi : toutes celles des chapitres choisis (80 au plus, 20 sans chrono), et 10 de plus au maximum en 20 minutes.
+const pourDefi = (pool, mn) => {
+ const l = choisir(pool, mn ? 80 : 20); if (mn !== 20) return l;
+ const autres = mel(pool.filter((q) => !l.includes(q))).slice(0, 10), ca = pool.filter((q) => q.t === "calc"); // un calcul revient avec d'autres valeurs
+ const encore = ca.length > 3 ? [...mel(ca), ...mel(ca), ...mel(ca)] : mel(pool).slice(0, Math.ceil(pool.length / 2));
+ return [...l, ...autres, ...encore.slice(0, 10 - autres.length)];
+};
 function defi() {
  const ch = new Set(S.vu.length ? S.vu : ["modeles"]); let mn = DUREES.includes(S.mn) ? S.mn : 3;
  aff(`${tete("Défi rapide", "Trie le plus de courrier possible avant le départ du camion. Chaque bonne réponse d’affilée rapporte plus.")}<div class="w"><h2>Combien de temps ?</h2><div class="chips" id="mn">${DUREES.map((n) => `<button data-n="${n}" aria-pressed="${n === mn}">${n ? `${n} minutes` : "Sans chrono"}</button>`).join("")}</div><p class="mut" id="mt" aria-live="polite"></p><h2>Quels chapitres ?</h2><div class="chips" id="ch">${DATA.map((t) => `<button data-t="${t.id}" aria-pressed="${ch.has(t.id)}">${t.court || t.nom}</button>`).join("")}</div><button class="pri full" id="go">C’est parti</button><p class="mut">Les questions ratées reviennent plus souvent. La question en cours peut toujours être terminée.</p></div>`, "defi");
- const dit = () => ($("#mt").textContent = mn ? `Record en ${mn} minutes : ${S.recs[mn] || 0} points.${mn >= 10 ? " Pose tes calculs sur papier, tu as le temps." : ""}` : "Jusqu’à 20 questions, à ton rythme. Idéal pour poser les calculs sur papier."); dit();
+ const pool = () => TOUT.filter((q) => ch.has(q.th.id) && q.t !== "expl"), dit = () => ($("#mt").textContent = mn ? `${pourDefi(pool(), mn).length} questions. Le défi s’arrête quand elles sont faites, ou à la fin du temps. Record : ${S.recs[mn] || 0} points.` : `${pourDefi(pool(), 0).length} questions, à ton rythme.`); dit();
  $("#mn").onclick = (e) => { const b = e.target.closest("button"); if (b) { mn = S.mn = +b.dataset.n; sauve(); dit(); $$("#mn button").forEach((x) => x.setAttribute("aria-pressed", x === b)); } };
- $("#ch").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; ch.has(b.dataset.t) ? ch.delete(b.dataset.t) : ch.add(b.dataset.t); b.setAttribute("aria-pressed", ch.has(b.dataset.t)); $("#go").disabled = !ch.size; };
- $("#go").onclick = () => serieQ(choisir(TOUT.filter((q) => ch.has(q.th.id) && q.t !== "expl"), mn ? 80 : 20), "Défi", "defi", "defi", null, mn * 60);
+ $("#ch").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; ch.has(b.dataset.t) ? ch.delete(b.dataset.t) : ch.add(b.dataset.t); b.setAttribute("aria-pressed", ch.has(b.dataset.t)); $("#go").disabled = !ch.size; dit(); };
+ $("#go").onclick = () => serieQ(pourDefi(pool(), mn), "Défi", "defi", "defi", null, mn * 60);
 }
 function enquete(t) {
  const E = t.enq; let i = 0, un = 0; voir(t);
