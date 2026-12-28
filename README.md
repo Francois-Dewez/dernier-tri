@@ -16,6 +16,7 @@ L'adresse s'affiche après une ou deux minutes. Sur téléphone, « Ajouter à l
 | `data1.js`, `data2.js` | Les 12 chapitres : essentiel, questions, enquêtes. Pour un QCM, la bonne réponse est toujours la première de la liste. |
 | `calculs.js` | Les exercices aux valeurs aléatoires, avec leur résolution étape par étape. |
 | `cisco.js` | La comparaison des commandes et le mini-terminal. |
+| `corrige.js` | L'explication de ce qui est faux dans une réponse tapée. |
 | `labs.js` | Les six labos et les missions du terminal. |
 | `oral.js` | Les sujets de défense orale. |
 | `app.js`, `style.css` | Le jeu lui-même. |

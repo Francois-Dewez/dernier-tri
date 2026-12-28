@@ -6,7 +6,9 @@ const CISCO = (() => {
  // Longueur minimale acceptée pour chaque mot-clé dans les exercices « tape la commande ».
  const MIN = { enable: 2, configure: 4, terminal: 1, interface: 3, ip: 2, address: 3, shutdown: 4, no: 2, hostname: 4, login: 4, local: 3, secret: 3, service: 4, "password-encryption": 4, copy: 3, "running-config": 3, "startup-config": 5, show: 2, brief: 2, "default-gateway": 9, transport: 2, input: 2, ssh: 2, username: 4, "domain-name": 3, ipv6: 4, "unicast-routing": 2, "link-local": 2, route: 2, mac: 3, "address-table": 3, write: 2, memory: 1, ping: 4 };
  const LIT = /^(hostname|secret|username|password)$/i;
- const accord = (txt, l) => l.some((att) => { const a = mots(txt), b = mots(att); return a.length === b.length && b.every((w, i) => { if (i && LIT.test(b[i - 1]) && !(w in MIN && b[i - 1] === "username")) return a[i] === w; const x = a[i].toLowerCase(), y = w.toLowerCase(); return x === y || (y in MIN && x.length >= MIN[y] && y.startsWith(x)); }); });
+ // Le mot tapé x convient-il à la place i de la commande attendue b ?
+ const motOk = (m, b, i) => { const w = b[i]; if (i && LIT.test(b[i - 1]) && !(w in MIN && b[i - 1] === "username")) return m === w; const x = m.toLowerCase(), y = w.toLowerCase(); return x === y || (y in MIN && x.length >= MIN[y] && y.startsWith(x)); };
+ const accord = (txt, l) => l.some((att) => { const a = mots(txt), b = mots(att); return a.length === b.length && b.every((_, i) => motOk(a[i], b, i)); });
 
  const okIp = (s) => /^\d+\.\d+\.\d+\.\d+$/.test(s) && s.split(".").every((o) => +o < 256);
  const pref = (m) => { if (!okIp(m)) return -1; const n = CALC.nb(m); for (let p = 0; p <= 32; p++) if (CALC.msk(p) === n) return p; return -1; };
@@ -74,6 +76,6 @@ const CISCO = (() => {
   maj(); return { score, A };
  }
  const FICHE = [["Changer de mode", ["enable", "configure terminal", "exit", "end"]], ["Base", ["hostname R1", "enable secret class", "service password-encryption", "banner motd #Acces interdit#"]], ["Console et vty", ["line console 0", "password cisco", "login", "line vty 0 15"]], ["Interface de routeur", ["interface g0/0/0", "ip address 192.168.1.1 255.255.255.0", "ipv6 address 2001:db8:acad:1::1/64", "no shutdown"]], ["Adresse d’un switch", ["interface vlan 1", "ip address 192.168.1.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.1.1"]], ["SSH", ["ip domain-name tri.lan", "crypto key generate rsa", "username admin secret Tri2027", "line vty 0 15", "transport input ssh", "login local"]], ["Vérifier", ["show ip interface brief", "show running-config", "show ip route", "show mac address-table", "ping 192.168.1.1", "traceroute 8.8.8.8"]], ["Sauvegarder", ["copy running-config startup-config"]]];
- return { accord, appareil, ecran, pref, FICHE };
+ return { accord, mots, motOk, appareil, ecran, pref, FICHE };
 })();
 if (typeof module !== "undefined") module.exports = CISCO;

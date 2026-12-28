@@ -1,6 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
-const VERSION = 8;
+const VERSION = 9;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -99,17 +99,19 @@ const tirer = (q) => { if (q.t !== "calc") return q; const x = CALC.faire(q.g); 
 const typ = (q) => q.src ? q.kk : q.k;
 const cle = (q) => q.src || q;
 const attr = (k) => `type="text" inputmode="${{ ip: "decimal", num: "numeric", bin: "numeric" }[k] || "text"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"`;
-const PH = { ip: "192.168.1.0", num: "nombre", bin: "8 bits", hex: "2 chiffres", v6: "2001:db8::" };
+const PH = { ip: "192.168.1.0", num: "nombre", bin: "8 bits", hex: "2 chiffres", v6: "2001:db8::", v6id: "0000:0000:0000:0000" };
+// Ce qui est faux dans une réponse tapée : la réponse avec ses erreurs en rouge, puis une phrase par erreur.
+const fautes = (txt, q) => { if (!String(txt).trim()) return ""; const x = q.t === "saisie" ? CORRIGE.saisie(txt, q, typ(q)) : CORRIGE.commande(txt, q.t === "erreur" ? q.c : q.r); return `<div class="faute"><p>Ta réponse : <code>${x.seg.map(([t, ok]) => (ok ? esc(t) : `<mark>${esc(t)}</mark>`)).join("")}</code></p>${x.msg.length ? `<ul>${x.msg.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}</div>`; };
 const bonneRep = (q) => q.t === "qcm" ? q.o[0] : q.t === "carte" ? q.r : q.t === "expl" ? q.m : q.t === "ordre" ? q.o.join(" → ") : q.t === "relie" ? q.p.map((x) => x.join(" : ")).join(" · ") : q.t === "tri" ? q.i.map((x) => x[0] + " : " + q.c[x[1]]).join(" · ") : q.t === "erreur" ? q.l[q.n].trim() + (q.c ? " → " + q.c[0] : "") : q.r[0];
 const avant = (q) => (q.pre ? `<pre class="code">${esc(q.pre)}</pre>` : "") + `<p class="q">${esc(q.q)}</p>`;
 const pasapas = (q, z, vu) => { if (!q.pas) return; const d = document.createElement("div"); d.className = "pas"; let n = 0; const m = () => { d.innerHTML = (n ? `<ol>${q.pas.slice(0, n).map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : "") + (n < q.pas.length ? `<button type="button">${n ? "Étape suivante" : "Aide-moi pas à pas"}</button>` : ""); const b = $("button", d); if (b) b.onclick = () => { n++; vu(); m(); }; }; m(); z.append(d); };
 const theorie = (q) => `<div class="exp theo"><b>Pour mieux comprendre</b>${q.plus.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
 function poser(z, q0, fini) {
  const q = tirer(q0); let aide = false;
- const exp = (ok, t, sansNote) => {
-  const vrai = ok && !aide; if (!sansNote) note(cle(q), vrai);
+ const exp = (ok, t, faux = "") => {
+  const vrai = ok && !aide; note(cle(q), vrai); q.faux = faux;
   $$(".pas", z).forEach((x) => x.remove());
-  const d = document.createElement("div"); d.innerHTML = `<div class="exp ${ok ? "o" : "n"}" role="status"><b>${ok ? (aide ? "Juste, avec de l’aide" : mel(["Bien distribué !", "Tamponné !", "Arrivé à bon port !"])[0]) : "Retour à l’expéditeur"}</b><p>${esc(t)}${ok && aide ? " La question reviendra, pour la faire seul." : ""}</p>${!ok && q.pas ? `<ol>${q.pas.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}</div><button class="pri full" data-s>Continuer</button>`;
+  const d = document.createElement("div"); d.innerHTML = `<div class="exp ${ok ? "o" : "n"}" role="status"><b>${ok ? (aide ? "Juste, avec de l’aide" : mel(["Bien distribué !", "Tamponné !", "Arrivé à bon port !"])[0]) : "Retour à l’expéditeur"}</b>${faux}<p>${esc(t)}${ok && aide ? " La question reviendra, pour la faire seul." : ""}</p>${!ok && q.pas ? `<ol>${q.pas.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}</div><button class="pri full" data-s>Continuer</button>`;
   z.append(d); const b = $("[data-s]", d); b.onclick = () => fini(vrai, q); b.focus({ preventScroll: true }); d.scrollIntoView({ block: "nearest" });
  };
  z.innerHTML = `${avant(q)}<div class="z"></div>`; const r = $(".z", z);
@@ -120,12 +122,12 @@ function poser(z, q0, fini) {
  } else if (q.t === "saisie" || q.t === "cmd") {
   const cmd = q.t === "cmd", k = typ(q);
   r.innerHTML = `<form class="${cmd ? "term" : "sai"}">${cmd ? `<label class="inv" for="sa">${esc(q.p)}</label>` : ""}<input id="sa" aria-label="Ta réponse" ${attr(cmd ? "" : k)} placeholder="${cmd ? "" : PH[k] || ""}"><button class="pri">Valider</button></form>`;
-  $("form", r).onsubmit = (e) => { e.preventDefault(); const i = $("#sa"); if (!i.value.trim() || i.disabled) return; i.disabled = true; $("button", r).remove(); const ok = cmd ? CISCO.accord(i.value, q.r) : CALC.juste(i.value, q.r, k); i.classList.add(ok ? "good" : "bad"); exp(ok, (ok ? "" : `Réponse : ${q.r[0]}\n`) + q.e); };
+  $("form", r).onsubmit = (e) => { e.preventDefault(); const i = $("#sa"); if (!i.value.trim() || i.disabled) return; i.disabled = true; $("button", r).remove(); const ok = cmd ? CISCO.accord(i.value, q.r) : CALC.juste(i.value, q.r, k); i.classList.add(ok ? "good" : "bad"); exp(ok, (ok ? "" : `Bonne réponse : ${q.r[0]}\n`) + q.e, ok ? "" : fautes(i.value, q)); };
   pasapas(q, z, () => (aide = true));
  } else if (q.t === "erreur") {
   r.innerHTML = `<div class="code lignes">${q.l.map((x, i) => `<button data-l="${i}">${esc(x)}</button>`).join("")}</div>`;
   r.onclick = (e) => { const b = e.target.closest("[data-l]"); if (!b || b.disabled) return; const ok = +b.dataset.l === q.n; $$("[data-l]", r).forEach((x) => (x.disabled = true)); $(`[data-l="${q.n}"]`, r).classList.add("ok"); if (!ok) b.classList.add("no"); if (!ok || !q.c) return exp(ok, (ok || !q.c ? "" : `Correction : ${q.c[0]}. `) + q.e);
-   const d = document.createElement("div"); d.innerHTML = `<p class="out">Trouvé. Tape la bonne commande.</p><form class="term"><input id="sa" aria-label="Commande corrigée" ${attr("")}><button class="pri">Valider</button></form>`; r.append(d); $("form", d).onsubmit = (v) => { v.preventDefault(); const i = $("#sa"); if (!i.value.trim()) return; i.disabled = true; $("button", d).remove(); const k = CISCO.accord(i.value, q.c); i.classList.add(k ? "good" : "bad"); exp(k, (k ? "" : `Il fallait : ${q.c[0]}. `) + q.e); }; };
+   const d = document.createElement("div"); d.innerHTML = `<p class="out">Trouvé. Tape la bonne commande.</p><form class="term"><input id="sa" aria-label="Commande corrigée" ${attr("")}><button class="pri">Valider</button></form>`; r.append(d); $("form", d).onsubmit = (v) => { v.preventDefault(); const i = $("#sa"); if (!i.value.trim()) return; i.disabled = true; $("button", d).remove(); const k = CISCO.accord(i.value, q.c); i.classList.add(k ? "good" : "bad"); exp(k, (k ? "" : `Bonne réponse : ${q.c[0]}\n`) + q.e, k ? "" : fautes(i.value, q)); }; };
  } else if (q.t === "ordre") {
   const o = mel(q.o.map((_, i) => i)), p = []; let clos = false;
   const d = () => { r.innerHTML = `<div class="opts">${q.o.map((_, i) => `<button class="slot ${i < p.length ? "f" : ""}" data-r="${i}" ${i < p.length && !clos ? "" : "disabled"}><b>${i + 1}</b>${i < p.length ? esc(q.o[p[i]]) : ""}</button>`).join("")}</div>${clos ? "" : `<p class="aid">${p.length < o.length ? "Touche les étapes dans l’ordre :" : "Vérifie ton ordre. Touche une étape pour la retirer."}</p>`}<div class="opts">${o.filter((i) => !p.includes(i)).map((i) => `<button data-p="${i}">${esc(q.o[i])}</button>`).join("")}${p.length === o.length && !clos ? '<button class="pri c" data-v>Vérifier</button>' : ""}</div>`; };
@@ -153,7 +155,7 @@ function corriger(r, q, txt, fini) {
  r.innerHTML = `<div class="exp"><b>Ta réponse</b><p>${txt.trim() ? esc(txt) : "Rien d’écrit. Si tu l’as dite à voix haute, compare quand même."}</p></div><div class="exp o"><b>Une bonne réponse</b><p>${esc(q.m)}</p></div><h3 class="esp">Coche ce que tu avais dit</h3>${q.idees.map((k, i) => `<label class="k"><input type="checkbox" id="k${i}">${esc(k)}</label>`).join("")}<div class="row"><button class="pri" data-f>Valider</button></div>`;
  $("[data-f]", r).onclick = () => fini($$("input:checked", r).length / q.idees.length);
 }
-const liste = (l) => `<div class="list">${l.map((q) => `<div>${q.pre ? `<pre class="code">${esc(q.pre)}</pre>` : ""}<b>${esc(q.q)}</b>${esc(bonneRep(q))}${q.e ? `<p class="mut">${esc(q.e)}</p>` : ""}${q.plus ? `<details><summary>Pour mieux comprendre</summary>${q.plus.map((x) => `<p>${esc(x)}</p>`).join("")}</details>` : ""}</div>`).join("")}</div>`;
+const liste = (l) => `<div class="list">${l.map((q) => `<div>${q.pre ? `<pre class="code">${esc(q.pre)}</pre>` : ""}<b>${esc(q.q)}</b>${q.faux || ""}${q.faux ? "Bonne réponse : " : ""}${esc(bonneRep(q))}${q.e ? `<p class="mut">${esc(q.e)}</p>` : ""}${q.plus ? `<details><summary>Pour mieux comprendre</summary>${q.plus.map((x) => `<p>${esc(x)}</p>`).join("")}</details>` : ""}</div>`).join("")}</div>`;
 
 // ---------- séries de questions ----------
 function serieQ(l, titre, retour, on, c, sec) {
@@ -244,7 +246,7 @@ function passer(liste0, nom) {
   if (n < ouv.length) { const x = ouv[n]; aff(`<div class="w"><div class="meta"><span>Tu corriges : question ouverte ${n + 1} sur ${ouv.length}</span></div><p class="q">${esc(x.q.q)}</p><div id="co"></div></div>`, "examen"); corriger($("#co"), x.q, x.rep, (v) => { x.v = v; note(x.q, v >= .6); corr(n + 1); }); return; }
   L.forEach((x) => { if (x.q.t === "expl") return; x.v = x.q.t === "qcm" ? +(x.rep === 0) : +(String(x.rep).trim() !== "" && (x.q.t === "cmd" ? CISCO.accord(x.rep, x.q.r) : CALC.juste(x.rep, x.q.r, typ(x.q)))); note(cle(x.q), x.v === 1); });
   const s = Math.round(L.reduce((t, x) => t + x.v * x.p, 0) / max * 40) / 2, f = L.filter((x) => x.v < .6); S.ex.push([jour(), String(s).replace(".", ","), nom]); sauve();
-  aff(`<div class="w"><p class="score">${String(s).replace(".", ",")}/20</p><h2 class="s0">${s >= 16 ? "Tu es prêt" : s >= 12 ? "Solide, encore une tournée" : "On sait maintenant quoi retravailler"}</h2><p>${ouv.length ? "Les questions ouvertes comptent selon tes propres coches. " : ""}Temps : ${Math.max(1, Math.round((Date.now() - deb) / 60000))} min.</p>${f.length ? `<h3>À revoir</h3><div class="list">${f.map((x) => `<div>${x.q.pre ? `<pre class="code">${esc(x.q.pre)}</pre>` : ""}<b>${esc(x.q.q)}</b><p class="mut">Ta réponse : ${esc(x.q.t === "qcm" ? (x.rep === "" ? "aucune" : x.q.o[x.rep]) : x.rep || "aucune")}</p>${esc(bonneRep(x.q))}${x.q.e ? `<p class="mut">${esc(x.q.e)}</p>` : ""}</div>`).join("")}</div>` : ""}<div class="row"><a class="btn pri" href="#carnet">Mes points faibles</a><a class="btn" href="#accueil">Centre de tri</a></div></div>`, "examen");
+  aff(`<div class="w"><p class="score">${String(s).replace(".", ",")}/20</p><h2 class="s0">${s >= 16 ? "Tu es prêt" : s >= 12 ? "Solide, encore une tournée" : "On sait maintenant quoi retravailler"}</h2><p>${ouv.length ? "Les questions ouvertes comptent selon tes propres coches. " : ""}Temps : ${Math.max(1, Math.round((Date.now() - deb) / 60000))} min.</p>${f.length ? `<h3>À revoir</h3><div class="list">${f.map((x) => `<div>${x.q.pre ? `<pre class="code">${esc(x.q.pre)}</pre>` : ""}<b>${esc(x.q.q)}</b>${/saisie|cmd/.test(x.q.t) && String(x.rep).trim() ? fautes(x.rep, x.q) : `<p class="mut">Ta réponse : ${esc(x.q.t === "qcm" ? (x.rep === "" ? "aucune" : x.q.o[x.rep]) : x.rep || "aucune")}</p>`}Bonne réponse : ${esc(bonneRep(x.q))}${x.q.e ? `<p class="mut">${esc(x.q.e)}</p>` : ""}</div>`).join("")}</div>` : ""}<div class="row"><a class="btn pri" href="#carnet">Mes points faibles</a><a class="btn" href="#accueil">Centre de tri</a></div></div>`, "examen");
  };
  ecr();
 }
