@@ -1,6 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
-const VERSION = 7;
+const VERSION = 8;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -88,7 +88,7 @@ function guichet(t) {
  <div class="w"><div class="acts"><a class="btn pri" href="#enquete-${t.id}">${S.enq[t.id] ? "Rejouer l’enquête" : "Enquête"}</a><a class="btn pri" href="#entrainement-${t.id}">S’entraîner</a>${t.lab ? `<a class="btn" href="#labo-${t.lab}">Labo</a>` : ""}${t.q.some((q) => q.t === "calc") ? `<a class="btn" href="#calculs-${t.id}">Calculs</a>` : ""}${t.q.some((q) => q.t === "cmd") ? `<a class="btn" href="#commandes-${t.id}">Commandes</a>` : ""}<a class="btn" href="#cartes-${t.id}">Cartes</a></div>
  <div class="bar" role="img" aria-label="${n} % réussi"><i style="width:${n}%"></i></div><p class="mut">${n} % des questions réussies · ${nx}${S.enq[t.id] ? ` · enquête : ${S.enq[t.id]} sur ${t.enq.et.length} du premier coup` : ""}</p>
  <div class="carte-p"><h2>${fr(t.image[0])}</h2><p>${fr(t.image[1])}</p></div>
- <h2>L’essentiel</h2><ul class="pts">${t.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><div class="piege"><h3>Le piège</h3><p>${esc(t.piege)}</p></div>
+ <h2>L’essentiel</h2><ul class="pts">${t.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><div class="piege"><h3>Le piège</h3><p>${esc(t.piege)}</p></div>${t.anecdote ? `<div class="anec"><h3>L’anecdote : ${esc(t.anecdote[0])}</h3>${t.anecdote.slice(1).map((x) => `<p>${esc(x)}</p>`).join("")}</div>` : ""}
  <label class="tog"><input type="checkbox" id="vu" ${S.vu.includes(t.id) ? "checked" : ""}>J’ai vu ce chapitre (il entre dans les défis)</label></div>`, "accueil", t.c);
  $("#vu").onchange = (e) => { S.vu = S.vu.filter((i) => i !== t.id); if (e.target.checked) S.vu.push(t.id); sauve(); };
 }
