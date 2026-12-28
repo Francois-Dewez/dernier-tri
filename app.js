@@ -1,6 +1,6 @@
 {
 // Aucune date ni donnée personnelle dans ce fichier : elles arrivent par le carnet (date d'examen ou code).
-const VERSION = 9;
+const VERSION = 10;
 let EXAM = null, PLAN = {};
 const COUL = ["#9b2226", "#1f5f7a", "#7a4a12", "#2d6a4f", "#5d3f8c", "#a03a5b", "#0b6462", "#8f3d0f", "#34509a", "#6b5310", "#7d2f7a", "#374d5c"];
 
@@ -188,11 +188,14 @@ const pourDefi = (pool, mn) => {
  return [...l, ...autres, ...encore.slice(0, 10 - autres.length)];
 };
 function defi() {
- const ch = new Set(S.vu.length ? S.vu : ["modeles"]); let mn = DUREES.includes(S.mn) ? S.mn : 3;
- aff(`${tete("Défi rapide", "Trie le plus de courrier possible avant le départ du camion. Chaque bonne réponse d’affilée rapporte plus.")}<div class="w"><h2>Combien de temps ?</h2><div class="chips" id="mn">${DUREES.map((n) => `<button data-n="${n}" aria-pressed="${n === mn}">${n ? `${n} minutes` : "Sans chrono"}</button>`).join("")}</div><p class="mut" id="mt" aria-live="polite"></p><h2>Quels chapitres ?</h2><div class="chips" id="ch">${DATA.map((t) => `<button data-t="${t.id}" aria-pressed="${ch.has(t.id)}">${t.court || t.nom}</button>`).join("")}</div><button class="pri full" id="go">C’est parti</button><p class="mut">Les questions ratées reviennent plus souvent. La question en cours peut toujours être terminée.</p></div>`, "defi");
- const pool = () => TOUT.filter((q) => ch.has(q.th.id) && q.t !== "expl"), dit = () => ($("#mt").textContent = mn ? `${pourDefi(pool(), mn).length} questions. Le défi s’arrête quand elles sont faites, ou à la fin du temps. Record : ${S.recs[mn] || 0} points.` : `${pourDefi(pool(), 0).length} questions, à ton rythme.`); dit();
+ // Les chapitres du dernier défi restent choisis ; au tout premier, ce sont les chapitres vus.
+ const garde = (Array.isArray(S.ch) ? S.ch : []).filter((i) => TH[i]), ch = new Set(garde.length ? garde : S.vu.length ? S.vu : ["modeles"]); let mn = DUREES.includes(S.mn) ? S.mn : 3;
+ aff(`${tete("Défi rapide", "Trie le plus de courrier possible avant le départ du camion. Chaque bonne réponse d’affilée rapporte plus.")}<div class="w"><h2>Combien de temps ?</h2><div class="chips" id="mn">${DUREES.map((n) => `<button data-n="${n}" aria-pressed="${n === mn}">${n ? `${n} minutes` : "Sans chrono"}</button>`).join("")}</div><p class="mut" id="mt" aria-live="polite"></p><h2>Quels chapitres ?</h2><div class="chips" id="ch">${DATA.map((t) => `<button data-t="${t.id}" aria-pressed="${ch.has(t.id)}">${t.court || t.nom}</button>`).join("")}</div><button class="full" id="tt"></button><button class="pri full" id="go">C’est parti</button><p class="mut">Les questions ratées reviennent plus souvent. La question en cours peut toujours être terminée.</p></div>`, "defi");
+ const pool = () => TOUT.filter((q) => ch.has(q.th.id) && q.t !== "expl"), dit = () => ($("#mt").textContent = mn ? `${pourDefi(pool(), mn).length} questions. Le défi s’arrête quand elles sont faites, ou à la fin du temps. Record : ${S.recs[mn] || 0} points.` : `${pourDefi(pool(), 0).length} questions, à ton rythme.`);
+ const maj = () => { $$("#ch button").forEach((x) => x.setAttribute("aria-pressed", ch.has(x.dataset.t))); $("#tt").textContent = ch.size === DATA.length ? "Tout désélectionner" : "Tout sélectionner"; $("#go").disabled = !ch.size; S.ch = [...ch]; sauve(); dit(); }; maj();
  $("#mn").onclick = (e) => { const b = e.target.closest("button"); if (b) { mn = S.mn = +b.dataset.n; sauve(); dit(); $$("#mn button").forEach((x) => x.setAttribute("aria-pressed", x === b)); } };
- $("#ch").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; ch.has(b.dataset.t) ? ch.delete(b.dataset.t) : ch.add(b.dataset.t); b.setAttribute("aria-pressed", ch.has(b.dataset.t)); $("#go").disabled = !ch.size; dit(); };
+ $("#ch").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; ch.has(b.dataset.t) ? ch.delete(b.dataset.t) : ch.add(b.dataset.t); maj(); };
+ $("#tt").onclick = () => { const plein = ch.size === DATA.length; ch.clear(); if (!plein) DATA.forEach((t) => ch.add(t.id)); maj(); };
  $("#go").onclick = () => serieQ(pourDefi(pool(), mn), "Défi", "defi", "defi", null, mn * 60);
 }
 function enquete(t) {
